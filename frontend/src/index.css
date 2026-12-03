@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #080918;
+  --color-panel: #121430;
+  --color-well: #0c0d26;
+  --color-line: #2a2e5c;
+  --color-text: #f1f2ff;
+  --color-muted: #a6abcf;
+  --color-violet: #8b7cff;
+  --color-lilac: #b4a8ff;
+  --color-cyan: #4fd8e8;
+  --color-pink: #ff8cc6;
+  --color-orange: #ffb27a;
+  --color-ok: #5eeaa8;
+  --color-bad: #ff9a7a;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Sora', 'Inter', system-ui, sans-serif;
+}
+
+body {
+  background: radial-gradient(900px 560px at 70% -8%, #25175c 0%, var(--color-ink) 70%) fixed
+    var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl border border-line bg-panel/85 p-5 sm:p-6;
+  }
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-linear-to-br from-[#6d4df2] to-[#4f46e5] text-white shadow-[0_0_24px_rgba(109,77,242,0.45)] hover:brightness-110;
+  }
+  .btn-ghost {
+    @apply border border-[#4b4f8c] text-lilac hover:bg-white/5;
+  }
+  .btn-danger {
+    @apply border border-bad/60 text-bad hover:bg-bad/10;
+  }
+  .field {
+    @apply block min-h-11 w-full rounded-xl border border-[#4b4f8c] bg-well px-3 text-text;
+  }
+  .link {
+    @apply text-lilac underline-offset-4 hover:underline;
+  }
+}

@@ -1,0 +1,142 @@
+# Local development. Ports are bound to this machine only.
+name: mixcheck
+
+x-backend: &backend
+  build: ./backend
+  image: mixcheck-backend:dev
+  environment: &backend-env
+    APP_ENV: ${APP_ENV:-development}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
+    AUTH_ATTEMPTS_PER_MINUTE: ${AUTH_ATTEMPTS_PER_MINUTE:-10}
+    STORAGE_DIR: /data/storage
+    MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-209715200}
+    MAX_DURATION_SECONDS: ${MAX_DURATION_SECONDS:-600}
+    USER_QUOTA_BYTES: ${USER_QUOTA_BYTES:-2147483648}
+    JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-600}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # TCP check: the temporary server used during first start does not listen on TCP.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    # Trust X-Forwarded-For from the web proxy, so rate limits apply per client.
+    # Safe here because the API port is reachable only from this machine and the Compose network.
+    command:
+      - uvicorn
+      - app.main:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8000
+      - --forwarded-allow-ips=*
+    environment:
+      <<: *backend-env
+      # Used by the link and pasted-lyrics flows.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODELS: ${GEMINI_MODELS:-gemini-3.6-flash,gemini-3.1-flash-lite}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      GENIUS_ACCESS_TOKEN: ${GENIUS_ACCESS_TOKEN:-}
+      CUSTOM_DICTIONARY: /data/custom/custom.csv
+      DICTIONARY_DIR: /data/dictionaries
+    volumes:
+      - audio-data:/data/storage
+      - ./dictionaries:/data/custom:ro
+      - dictionaries:/data/dictionaries:ro
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.workers.runner", "--only", "analysis"]
+    volumes:
+      - audio-data:/data/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Separate, so a long transcription does not hold up audio analysis.
+  lyrics-worker:
+    <<: *backend
+    command: ["python", "-m", "app.workers.runner", "--only", "lyrics"]
+    environment:
+      <<: *backend-env
+      # Only this service receives the API key.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODELS: ${GEMINI_MODELS:-gemini-3.6-flash,gemini-3.1-flash-lite}
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      CUSTOM_DICTIONARY: /data/custom/custom.csv
+      DICTIONARY_DIR: /data/dictionaries
+      LYRICS_TIMEOUT_SECONDS: ${LYRICS_TIMEOUT_SECONDS:-3600}
+    volumes:
+      - audio-data:/data/storage
+      # Downloaded speech models, kept between restarts.
+      - model-cache:/data/models
+      # Slang: your own entries, and the optional Wiktionary download.
+      - ./dictionaries:/data/custom:ro
+      - dictionaries:/data/dictionaries
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    image: mixcheck-web:dev
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  db-data:
+  audio-data:
+  model-cache:
+  dictionaries:

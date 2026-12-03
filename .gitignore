@@ -1,0 +1,29 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.egg-info/
+build/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node
+*.tsbuildinfo
+node_modules/
+dist/
+
+# Uploaded audio and derived artifacts
+/storage/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,101 @@
+{
+  "job_id": "6a5bbd25-5767-48bb-8910-c854eaa56c7e",
+  "track_id": "48b1b53a-6b56-4652-a3c9-6463cb535296",
+  "track_title": "demo_a_minor_92bpm",
+  "analyzer_version": "1.0.0",
+  "parameters": {
+    "key": {
+      "profiles": "Krumhansl-Kessler",
+      "sample_rate_hz": 22050
+    },
+    "tempo": {
+      "bpm_range": [
+        40.0,
+        240.0
+      ],
+      "prior_bpm": 120.0,
+      "hop_length": 512,
+      "sample_rate_hz": 22050
+    },
+    "loudness": {
+      "engine": "ffmpeg ebur128",
+      "standard": "ITU-R BS.1770"
+    },
+    "spectral": {
+      "n_fft": 4096,
+      "bands_hz": {
+        "mid": [
+          250.0,
+          4000.0
+        ],
+        "bass": [
+          20.0,
+          250.0
+        ],
+        "treble": [
+          4000.0,
+          20000.0
+        ]
+      },
+      "hop_length": 1024,
+      "sample_rate_hz": 44100,
+      "silence_threshold_dbfs": -60.0
+    }
+  },
+  "created_at": "2026-11-30T01:59:13.114128+07:00",
+  "duration_seconds": 24.0,
+  "sample_rate_hz": 44100,
+  "channel_count": 2,
+  "rms_amplitude": 0.0903175072872639,
+  "rms_dbfs": -20.88456114405444,
+  "sample_peak_amplitude": 0.43731689453125,
+  "sample_peak_dbfs": -7.1840748912474695,
+  "true_peak_dbtp": -7.0,
+  "integrated_lufs": -18.7,
+  "bpm": 92.0,
+  "bpm_candidates": [
+    {
+      "bpm": 92.0,
+      "strength": 0.989
+    },
+    {
+      "bpm": 46.0,
+      "strength": 0.978
+    },
+    {
+      "bpm": 184.0,
+      "strength": 0.0
+    }
+  ],
+  "key": "A minor",
+  "key_tonic": 9,
+  "key_mode": "minor",
+  "key_confidence": 0.664,
+  "key_candidates": [
+    {
+      "tonic": 9,
+      "mode": "minor",
+      "name": "A minor",
+      "score": 0.906
+    },
+    {
+      "tonic": 9,
+      "mode": "major",
+      "name": "A major",
+      "score": 0.759
+    },
+    {
+      "tonic": 2,
+      "mode": "major",
+      "name": "D major",
+      "score": 0.486
+    }
+  ],
+  "spectral_centroid_hz": 425.7759203967291,
+  "spectral_bandwidth_hz": 516.0991102788992,
+  "zero_crossing_rate": 0.019409504355162845,
+  "bass_ratio": 0.38781943221751036,
+  "mid_ratio": 0.6036148868677593,
+  "treble_ratio": 0.00856568091473032,
+  "warnings": []
+}
